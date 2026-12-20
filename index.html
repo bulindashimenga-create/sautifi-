@@ -1,0 +1,1091 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SautiFi — Audio-First Ledger &amp; Credit Intelligence MVP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #090e1a;
+      color: #e2e8f0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(51, 65, 85, 0.75);
+      backdrop-filter: blur(10px);
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .recording-pulse {
+      animation: pulseRing 1.4s infinite;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 240px;
+      width: 100%;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-black text-lg">
+          S
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-white text-lg">SautiFi</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">MVP v0.4</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Nairobi &amp; East Africa Informal Commerce Ledger</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 sm:gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+        <button data-tab="trader" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-emerald-500 text-slate-950">
+          Trader Studio
+        </button>
+        <button data-tab="lender" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white">
+          MFI Oversight
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast / Message Banner (replaces alert/confirm) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl">
+    <div class="flex items-start gap-2.5">
+      <span id="toastDot" class="mt-1 h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+      <p id="toastText" class="leading-snug"></p>
+    </div>
+  </div>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+    <!-- Vendor Selector & KPI Strip -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <div class="lg:col-span-4 glass-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+        <div class="flex items-center justify-between">
+          <label for="vendorSelect" class="text-xs font-bold uppercase tracking-wider text-slate-400">Active Merchant Profile</label>
+          <span id="vendorBadge" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Prime Tier</span>
+        </div>
+        <select id="vendorSelect" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-emerald-400"></select>
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span id="vendorMeta">Embakasi Market • Mama Mboga</span>
+          <span id="vendorTenure">14 mos active</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Credit Score</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpiScore" class="text-3xl font-black text-emerald-400">712</span>
+            <span class="text-xs text-slate-500">/850</span>
+          </div>
+          <p id="kpiTier" class="text-xs text-slate-300 mt-1">Tier A • Up to KES 45k</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Verified Sales</p>
+          <p id="kpiSales" class="text-2xl font-extrabold text-white mt-1">KES 0</p>
+          <p id="kpiMatchRate" class="text-xs text-emerald-400 mt-1">0% Daraja matched</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Credit Due</p>
+          <p id="kpiCreditDue" class="text-2xl font-extrabold text-amber-400 mt-1">KES 0</p>
+          <p class="text-xs text-slate-400 mt-1">Receivables ledger</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Net Cash Position</p>
+          <p id="kpiNetCash" class="text-2xl font-extrabold text-sky-400 mt-1">KES 0</p>
+          <p class="text-xs text-slate-400 mt-1">Dr - Cr balance</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: TRADER STUDIO -->
+    <div id="tab-trader" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 1. Voice Note Simulator & Code-Switched Parser -->
+        <section class="lg:col-span-6 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">1. Voice Note &amp; Code-Switched Parser</h2>
+              <p class="text-xs text-slate-400">Record audio, pick a Sheng/Swahili/Pidgin preset, or edit transcript.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="recordBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3.5 py-2 transition">
+                <span id="recordDot" class="h-2 w-2 rounded-full bg-slate-950"></span>
+                <span id="recordLabel">Record Voice</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Audio Playback Preview (when recorded) -->
+          <div id="audioPreviewBox" class="hidden rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-between gap-3">
+            <audio id="audioPlayer" controls class="w-full h-8"></audio>
+            <button id="clearAudioBtn" type="button" class="text-xs text-slate-400 hover:text-rose-400 px-2 py-1">Clear</button>
+          </div>
+
+          <!-- Presets -->
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Quick Vendor Presets</p>
+            <div id="presetList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Transcript Editor -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="transcriptInput" class="text-xs font-semibold text-slate-300">Transcript (Editable)</label>
+              <input id="geminiKeyInput" type="password" placeholder="Optional Gemini API key (uses local parser if blank)" class="w-56 sm:w-64 rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1 text-[11px] text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-emerald-400" />
+            </div>
+            <textarea id="transcriptInput" rows="3" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm text-white focus:outline-none focus:border-emerald-400" placeholder="e.g. Nimeuza nyanya za elfu mbili, mama Otis amelipa thao moja via M-Pesa, bado thao"></textarea>
+          </div>
+
+          <!-- Optional M-Pesa Code Link -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="mpesaCodeInput" class="block text-xs font-semibold text-slate-300 mb-1">M-Pesa Receipt Code (Optional)</label>
+              <input id="mpesaCodeInput" type="text" placeholder="e.g. QKL892XYZ" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm uppercase text-white focus:outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label for="entryTypeSelect" class="block text-xs font-semibold text-slate-300 mb-1">Entry Direction Override</label>
+              <select id="entryTypeSelect" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400">
+                <option value="auto">Auto-detect (Sale / Expense)</option>
+                <option value="sale">Sale (Revenue)</option>
+                <option value="expense">Expense (Stock / Restock)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <span id="parserModeBadge" class="text-xs text-slate-400">Engine: Deterministic Code-Switched Fallback</span>
+            <button id="extractBtn" type="button" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-4 py-2.5 transition">
+              Extract &amp; Post Ledger
+            </button>
+          </div>
+
+          <!-- Parsed Preview Card -->
+          <div id="parsedPreview" class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 text-xs space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold uppercase tracking-wider text-emerald-400">Latest Structured Extraction</span>
+              <span id="parseConfidence" class="text-slate-400">Confidence: 94%</span>
+            </div>
+            <pre id="parsedJsonView" class="text-slate-300 overflow-x-auto font-mono text-[11px] leading-relaxed"></pre>
+          </div>
+        </section>
+
+        <!-- 2. M-Pesa Daraja Reconciliation Panel -->
+        <section class="lg:col-span-6 glass-card rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-white">2. M-Pesa Daraja Reconciliation &amp; SMS Fallback</h2>
+              <p class="text-xs text-slate-400">Simulate webhook callbacks or test SMS regex parsing when Daraja API is delayed.</p>
+            </div>
+
+            <!-- Webhook Simulator -->
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-200">Simulate Daraja C2B Webhook</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">Sandbox</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="simCode" type="text" value="QKL892XYZ" placeholder="Receipt Code" class="rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs uppercase text-white" />
+                <input id="simAmount" type="number" value="1000" placeholder="Amount KES" class="rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white" />
+                <button id="simWebhookBtn" type="button" class="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs px-3 py-1.5 transition">
+                  Fire Webhook
+                </button>
+              </div>
+            </div>
+
+            <!-- SMS Regex Fallback Tester -->
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label for="smsFallbackInput" class="text-xs font-bold text-amber-300">SMS Regex Fallback Tester</label>
+                <button id="loadSampleSmsBtn" type="button" class="text-[11px] text-slate-400 hover:text-amber-300 underline">Load Sample SMS</button>
+              </div>
+              <textarea id="smsFallbackInput" rows="2" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400" placeholder="Paste M-Pesa SMS confirmation text..."></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <div id="smsRegexResult" class="text-[11px] text-slate-400 font-mono truncate">Waiting for SMS parse...</div>
+                <button id="parseSmsBtn" type="button" class="shrink-0 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs px-3 py-1.5 transition">
+                  Parse &amp; Reconcile
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Incoming Webhook Feed -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Recent Receipt Events</span>
+              <span id="receiptCount" class="text-xs text-slate-500">0 events</span>
+            </div>
+            <div id="receiptFeed" class="max-h-44 overflow-y-auto space-y-2 pr-1"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 3. Double-Entry Ledger & Credit Score Engine -->
+      <section class="glass-card rounded-2xl p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">3. Double-Entry Ledger &amp; Alternative Credit Engine (0–850)</h2>
+            <p class="text-xs text-slate-400">Formula: Cashflow Consistency (C), Repayment Reliability (R), Sales Volume (V), Trade Tenure (T).</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span id="scoreFactorsPill" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-mono">C:0 R:0 V:0 T:0</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Charts -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Credit Score Pillars</h3>
+              <div class="chart-wrap">
+                <canvas id="scoreChart"></canvas>
+              </div>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Cash vs. M-Pesa vs. Credit</h3>
+              <div class="chart-wrap">
+                <canvas id="cashflowChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ledger Table -->
+          <div class="lg:col-span-7 rounded-xl bg-slate-950/80 border border-slate-800 overflow-hidden flex flex-col">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Double-Entry Journal</span>
+              <span id="ledgerCount" class="text-xs text-slate-400">0 entries</span>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900/90 text-slate-400 uppercase text-[10px]">
+                  <tr>
+                    <th class="px-3 py-2.5">Item / Type</th>
+                    <th class="px-3 py-2.5">Counterparty</th>
+                    <th class="px-3 py-2.5 text-right">Dr (KES)</th>
+                    <th class="px-3 py-2.5 text-right">Cr (KES)</th>
+                    <th class="px-3 py-2.5 text-right">Credit Due</th>
+                    <th class="px-3 py-2.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="ledgerTableBody" class="divide-y divide-slate-800/70"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: MFI / LENDER OVERSIGHT VIEW -->
+    <div id="tab-lender" class="hidden space-y-6">
+      <section class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">4. Lender / MFI Oversight Portfolio</h2>
+            <p class="text-xs text-slate-400">Filter merchants by risk tier, inspect reconciliation health, and export underwriting reports.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="riskFilter" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs font-semibold text-white">
+              <option value="ALL">All Risk Tiers</option>
+              <option value="PRIME">Prime (700+)</option>
+              <option value="WATCH">Watch (580–699)</option>
+              <option value="HIGH_RISK">High Risk (&lt;580)</option>
+            </select>
+            <button id="exportJsonBtn" type="button" class="rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-3.5 py-2 border border-slate-700 transition">
+              Export JSON
+            </button>
+            <button id="exportCsvBtn" type="button" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3.5 py-2 transition">
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/80">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900 text-slate-400 uppercase text-[10px]">
+              <tr>
+                <th class="px-4 py-3">Vendor</th>
+                <th class="px-4 py-3">Market / Segment</th>
+                <th class="px-4 py-3 text-right">Score</th>
+                <th class="px-4 py-3 text-right">Eligible Limit</th>
+                <th class="px-4 py-3 text-right">Reconciled %</th>
+                <th class="px-4 py-3 text-right">Credit Due</th>
+                <th class="px-4 py-3">Risk Flag</th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioTableBody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+    SautiFi MVP • Simulated Daraja sandbox &amp; local deterministic code-switched parser (no real funds moved).
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. SEED DATA & PRESETS
+    // =========================================================================
+    const PRESETS = [
+      {
+        label: "Mama Otis Tomatoes (Sheng)",
+        text: "Nimeuza nyanya za elfu mbili, mama Otis amelipa thao moja via M-Pesa, bado thao",
+        code: "QKL892XYZ",
+        type: "auto"
+      },
+      {
+        label: "Sukuma Restock (Expense)",
+        text: "Nimenunua sukuma wiki 5 crates za 3500 cash leo asubuhi",
+        code: "",
+        type: "expense"
+      },
+      {
+        label: "Maize Wholesale (Swahili)",
+        text: "Nimeuza gunia 3 za mahindi kwa 12000, Kamau amelipa 8000 M-Pesa, baki 4000",
+        code: "RML441ABC",
+        type: "sale"
+      },
+      {
+        label: "Akara & Plantain (Pidgin)",
+        text: "I sell plantain and beans 4500 naira equivalent, Chinedu pay 4500 transfer",
+        code: "PKL119MNO",
+        type: "sale"
+      }
+    ];
+
+    const SAMPLE_SMS = "QKL892XYZ Confirmed. Ksh1,000.00 received from MAMA OTIS 0712345678 on 18/12/26 at 10:14 PM. New M-PESA balance is Ksh14,250.00.";
+
+    function createInitialVendors() {
+      return [
+        {
+          id: "v1",
+          name: "Amina Wanjiku (Mama Mboga)",
+          market: "Embakasi Stage Market",
+          segment: "Fresh Produce",
+          tenureMonths: 18,
+          entries: [
+            { id: "e1", item: "Nyanya (Tomatoes)", qty: "2 crates", type: "sale", total: 2000, mpesaPaid: 1000, creditDue: 1000, counterparty: "Mama Otis", code: "QKL892XYZ", status: "Reconciled", ts: "2026-12-18 09:15" },
+            { id: "e2", item: "Sukuma Wiki", qty: "5 crates", type: "expense", total: 3500, mpesaPaid: 3500, creditDue: 0, counterparty: "Wakimbizi Farm", code: "QKL701LMN", status: "Reconciled", ts: "2026-12-17 06:40" },
+            { id: "e3", item: "Avocado & Onions", qty: "120 pcs", type: "sale", total: 4200, mpesaPaid: 4200, creditDue: 0, counterparty: "Walk-in Cash/MPesa", code: "QKL755PQR", status: "Reconciled", ts: "2026-12-16 17:20" }
+          ],
+          receipts: [
+            { code: "QKL892XYZ", amount: 1000, source: "Daraja Webhook", matched: true, ts: "09:15" },
+            { code: "QKL701LMN", amount: 3500, source: "Daraja Webhook", matched: true, ts: "06:40" },
+            { code: "QKL755PQR", amount: 4200, source: "SMS Fallback", matched: true, ts: "17:20" }
+          ]
+        },
+        {
+          id: "v2",
+          name: "Brian Otieno (Kiosk)",
+          market: "Pipeline Kware",
+          segment: "FMCG Kiosk",
+          tenureMonths: 9,
+          entries: [
+            { id: "e4", item: "Unga & Sugar Bundle", qty: "15 pkts", type: "sale", total: 3600, mpesaPaid: 1800, creditDue: 1800, counterparty: "Jirani Tab", code: "RNT204ZZZ", status: "Pending SMS Fallback", ts: "2026-12-18 14:10" },
+            { id: "e5", item: "Cooking Oil Stock", qty: "10 L", type: "expense", total: 2800, mpesaPaid: 0, creditDue: 2800, counterparty: "Distributor", code: "", status: "Credit Due", ts: "2026-12-15 11:00" }
+          ],
+          receipts: [
+            { code: "RNT999OLD", amount: 1500, source: "Daraja Webhook", matched: false, ts: "Yesterday" }
+          ]
+        },
+        {
+          id: "v3",
+          name: "Grace Muthoni (Ag-Vendor)",
+          market: "Kangundo Road Hub",
+          segment: "Smallholder Grains",
+          tenureMonths: 26,
+          entries: [
+            { id: "e6", item: "Mahindi (Maize)", qty: "6 bags", type: "sale", total: 18000, mpesaPaid: 18000, creditDue: 0, counterparty: "Machakos Co-op", code: "SML512KLM", status: "Reconciled", ts: "2026-12-18 08:05" },
+            { id: "e7", item: "Transport & Sacks", qty: "1 trip", type: "expense", total: 4000, mpesaPaid: 4000, creditDue: 0, counterparty: "Logistics", code: "SML519NOP", status: "Reconciled", ts: "2026-12-17 15:30" }
+          ],
+          receipts: [
+            { code: "SML512KLM", amount: 18000, source: "Daraja Webhook", matched: true, ts: "08:05" },
+            { code: "SML519NOP", amount: 4000, source: "Daraja Webhook", matched: true, ts: "15:30" }
+          ]
+        },
+        {
+          id: "v4",
+          name: "Denis Kiprop (Fresh Stall)",
+          market: "Donholm Corner",
+          segment: "Fruits & Herbs",
+          tenureMonths: 3,
+          entries: [
+            { id: "e8", item: "Bananas & Dhania", qty: "4 bunches", type: "sale", total: 1400, mpesaPaid: 0, creditDue: 1400, counterparty: "Credit Buyers", code: "", status: "Credit Due", ts: "2026-12-18 12:45" }
+          ],
+          receipts: []
+        }
+      ];
+    }
+
+    const state = {
+      vendors: createInitialVendors(),
+      activeVendorId: "v1",
+      activeTab: "trader",
+      riskFilter: "ALL",
+      latestParsed: null,
+      mediaRecorder: null,
+      audioChunks: []
+    };
+
+    // =========================================================================
+    // 2. UTILITIES & TOAST
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, tone = "emerald") {
+      const banner = document.getElementById("toastBanner");
+      const dot = document.getElementById("toastDot");
+      const text = document.getElementById("toastText");
+      text.textContent = message;
+      dot.className = `mt-1 h-2.5 w-2.5 rounded-full shrink-0 ${
+        tone === "amber" ? "bg-amber-400" : tone === "rose" ? "bg-rose-400" : "bg-emerald-400"
+      }`;
+      banner.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add("hidden"), 3400);
+    }
+
+    function formatKES(num) {
+      return "KES " + Number(num || 0).toLocaleString("en-KE");
+    }
+
+    function getActiveVendor() {
+      return state.vendors.find(v => v.id === state.activeVendorId) || state.vendors[0];
+    }
+
+    // =========================================================================
+    // 3. CODE-SWITCHED PARSER (GEMINI WITH LOCAL DETERMINISTIC FALLBACK)
+    // =========================================================================
+    function parseSlangNumber(text) {
+      const lower = text.toLowerCase();
+      // Check explicit digits first (e.g. 12000, 3500)
+      const digitMatches = [...lower.matchAll(/\b(\d[\d,]*)\b/g)].map(m => Number(m[1].replace(/,/g, "")));
+      if (digitMatches.length > 0) return digitMatches;
+
+      // Sheng / Swahili word numbers
+      const wordMap = {
+        "elfu moja": 1000, "thao moja": 1000, "thao": 1000, "soo moja": 1000,
+        "elfu mbili": 2000, "thao mbili": 2000, "elfu tatu": 3000, "thao tatu": 3000,
+        "elfu nne": 4000, "elfu tano": 5000, "rwabe": 500, "mbao": 100
+      };
+      const found = [];
+      for (const [phrase, val] of Object.entries(wordMap)) {
+        if (lower.includes(phrase)) found.push(val);
+      }
+      return found;
+    }
+
+    function localDeterministicParse(transcript, overrideType) {
+      const clean = transcript.trim();
+      const lower = clean.toLowerCase();
+
+      const isExpense = overrideType === "expense" ||
+        (overrideType === "auto" && /(nimenunua|nunua|restock|stock|expense|buy|bought|fuel|transport|sack)/.test(lower));
+      const type = isExpense ? "expense" : "sale";
+
+      // Extract counterparty
+      let counterparty = isExpense ? "Supplier" : "Customer";
+      const namedMatch = clean.match(/\b(?:mama\s+[a-z]+|kamau|otieno|chinedu|mwangi|njeri|ali|john|mary)\b/i);
+      if (namedMatch) {
+        counterparty = namedMatch[0].replace(/\b\w/g, c => c.toUpperCase());
+      }
+
+      // Extract item
+      const itemMap = [
+        ["nyanya", "Nyanya (Tomatoes)"],
+        ["sukuma", "Sukuma Wiki"],
+        ["mahindi", "Mahindi (Maize)"],
+        ["plantain", "Plantain & Beans"],
+        ["unga", "Unga & Sugar"],
+        ["mafuta", "Cooking Oil"],
+        ["ndizi", "Ndizi (Bananas)"]
+      ];
+      let item = isExpense ? "Market Restock" : "Mixed Produce";
+      for (const [key, label] of itemMap) {
+        if (lower.includes(key)) { item = label; break; }
+      }
+
+      // Extract quantity
+      const qtyMatch = lower.match(/\b(\d+\s*(?:crates?|bags?|gunia|kg|pkts?|bunches?|litres?|l))\b/i);
+      const qty = qtyMatch ? qtyMatch[1] : "1 batch";
+
+      // Extract amounts
+      const nums = parseSlangNumber(clean);
+      const total = nums[0] || 1500;
+
+      let mpesaPaid = 0;
+      let creditDue = 0;
+      const mentionsMpesa = /(m-pesa|mpesa|transfer|lipa|amelipa|paid|pay)/.test(lower);
+      const hasRemainder = /(bado|baki|balance|remaining|credit|deni|mkopo)/.test(lower);
+
+      if (isExpense) {
+        if (lower.includes("cash") || mentionsMpesa) {
+          mpesaPaid = total;
+          creditDue = 0;
+        } else {
+          mpesaPaid = nums[1] ?? 0;
+          creditDue = Math.max(0, total - mpesaPaid);
+        }
+      } else if (hasRemainder && nums.length >= 2) {
+        mpesaPaid = nums[1];
+        creditDue = Math.max(0, total - mpesaPaid);
+      } else if (hasRemainder && lower.includes("bado thao")) {
+        creditDue = 1000;
+        mpesaPaid = Math.max(0, total - creditDue);
+      } else if (mentionsMpesa) {
+        mpesaPaid = total;
+        creditDue = 0;
+      } else {
+        creditDue = total;
+      }
+
+      return {
+        source: "local-deterministic-fallback",
+        confidence: 0.91,
+        item,
+        qty,
+        type,
+        total,
+        mpesaPaid,
+        creditDue,
+        counterparty
+      };
+    }
+
+    async function extractLedgerFromTranscript(transcript, overrideType, apiKey) {
+      if (!apiKey) {
+        return localDeterministicParse(transcript, overrideType);
+      }
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const prompt = `Extract a JSON ledger entry from this East/West African trader voice note.
+Return ONLY valid JSON with keys: item (string), qty (string), type ("sale"|"expense"), total (number KES), mpesaPaid (number KES), creditDue (number KES), counterparty (string), confidence (number 0-1).
+Override type: ${overrideType}.
+Transcript: "${transcript}"`;
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        if (!res.ok) throw new Error("Gemini HTTP " + res.status);
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parsed = JSON.parse(rawText);
+        return {
+          source: "gemini-api",
+          confidence: Number(parsed.confidence) || 0.96,
+          item: String(parsed.item || "Trade Item"),
+          qty: String(parsed.qty || "1 unit"),
+          type: parsed.type === "expense" ? "expense" : "sale",
+          total: Math.max(0, Number(parsed.total) || 0),
+          mpesaPaid: Math.max(0, Number(parsed.mpesaPaid) || 0),
+          creditDue: Math.max(0, Number(parsed.creditDue) || 0),
+          counterparty: String(parsed.counterparty || "Counterparty")
+        };
+      } catch (err) {
+        showToast("Gemini unavailable; used local deterministic parser.", "amber");
+        return localDeterministicParse(transcript, overrideType);
+      }
+    }
+
+    // =========================================================================
+    // 4. CREDIT SCORE ENGINE (0 - 850)
+    // =========================================================================
+    function computeCreditMetrics(vendor) {
+      const entries = vendor.entries;
+      const sales = entries.filter(e => e.type === "sale");
+      const totalSales = sales.reduce((s, e) => s + e.total, 0);
+      const totalCreditDue = entries.reduce((s, e) => s + e.creditDue, 0);
+      const totalMpesa = entries.reduce((s, e) => s + e.mpesaPaid, 0);
+      const totalExpenses = entries.filter(e => e.type === "expense").reduce((s, e) => s + e.total, 0);
+      const netCash = totalMpesa - totalExpenses;
+
+      const reconciledCount = entries.filter(e => e.status === "Reconciled").length;
+      const matchRate = entries.length ? Math.round((reconciledCount / entries.length) * 100) : 0;
+
+      // Pillars (0-100 each)
+      const C = Math.min(100, Math.round(45 + entries.length * 8 + (matchRate * 0.25))); // Cashflow Consistency
+      const creditRatio = totalSales > 0 ? totalCreditDue / totalSales : 0.4;
+      const R = Math.max(15, Math.min(100, Math.round(95 - creditRatio * 75 + (matchRate * 0.15)))); // Repayment Reliability
+      const V = Math.min(100, Math.round(25 + Math.sqrt(totalSales) * 0.42)); // Sales Volume
+      const T = Math.min(100, Math.round(vendor.tenureMonths * 3.5)); // Trade Tenure
+
+      const weighted = C * 0.35 + R * 0.30 + V * 0.20 + T * 0.15;
+      const score = Math.max(300, Math.min(850, Math.round(300 + (weighted / 100) * 550)));
+
+      let riskCategory = "WATCH";
+      let tierLabel = "Tier B • Watch";
+      let loanLimit = 15000;
+      if (score >= 700) {
+        riskCategory = "PRIME";
+        tierLabel = "Tier A • Prime";
+        loanLimit = 45000;
+      } else if (score < 580) {
+        riskCategory = "HIGH_RISK";
+        tierLabel = "Tier C • High Risk";
+        loanLimit = 5000;
+      }
+
+      return {
+        score, C, R, V, T, totalSales, totalCreditDue, totalMpesa, netCash,
+        matchRate, riskCategory, tierLabel, loanLimit
+      };
+    }
+
+    // =========================================================================
+    // 5. CHARTS
+    // =========================================================================
+    let scoreChart = null;
+    let cashflowChart = null;
+
+    function renderCharts(metrics) {
+      const scoreCtx = document.getElementById("scoreChart").getContext("2d");
+      const cashCtx = document.getElementById("cashflowChart").getContext("2d");
+
+      if (scoreChart) scoreChart.destroy();
+      scoreChart = new Chart(scoreCtx, {
+        type: "bar",
+        data: {
+          labels: ["Cashflow (C)", "Repayment (R)", "Volume (V)", "Tenure (T)"],
+          datasets: [{
+            label: "Pillar Score (0-100)",
+            data: [metrics.C, metrics.R, metrics.V, metrics.T],
+            backgroundColor: ["#10b981", "#38bdf8", "#f59e0b", "#a78bfa"],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 0, max: 100, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+            x: { ticks: { color: "#cbd5e1", font: { size: 11 } }, grid: { display: false } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      if (cashflowChart) cashflowChart.destroy();
+      cashflowChart = new Chart(cashCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["Sales", "M-Pesa Paid", "Credit Due"],
+          datasets: [{
+            data: [metrics.totalSales, metrics.totalMpesa, metrics.totalCreditDue],
+            backgroundColor: ["#10b981", "#0ea5e9", "#f59e0b"],
+            borderColor: "#0f172a",
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. RENDERING
+    // =========================================================================
+    function statusBadge(status) {
+      if (status === "Reconciled") {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Reconciled</span>`;
+      }
+      if (status === "Pending SMS Fallback") {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Pending SMS Fallback</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Credit Due</span>`;
+    }
+
+    function renderAll() {
+      const vendor = getActiveVendor();
+      const metrics = computeCreditMetrics(vendor);
+
+      // Vendor selector
+      const sel = document.getElementById("vendorSelect");
+      sel.innerHTML = state.vendors.map(v =>
+        `<option value="${v.id}" ${v.id === vendor.id ? "selected" : ""}>${v.name}</option>`
+      ).join("");
+
+      document.getElementById("vendorMeta").textContent = `${vendor.market} • ${vendor.segment}`;
+      document.getElementById("vendorTenure").textContent = `${vendor.tenureMonths} mos active`;
+      document.getElementById("vendorBadge").textContent = metrics.tierLabel;
+
+      // KPIs
+      const scoreEl = document.getElementById("kpiScore");
+      scoreEl.textContent = metrics.score;
+      scoreEl.className = `text-3xl font-black ${
+        metrics.score >= 700 ? "text-emerald-400" : metrics.score >= 580 ? "text-amber-400" : "text-rose-400"
+      }`;
+      document.getElementById("kpiTier").textContent = `${metrics.tierLabel} • Up to ${formatKES(metrics.loanLimit)}`;
+      document.getElementById("kpiSales").textContent = formatKES(metrics.totalSales);
+      document.getElementById("kpiMatchRate").textContent = `${metrics.matchRate}% Daraja matched`;
+      document.getElementById("kpiCreditDue").textContent = formatKES(metrics.totalCreditDue);
+      document.getElementById("kpiNetCash").textContent = formatKES(metrics.netCash);
+      document.getElementById("scoreFactorsPill").textContent =
+        `C:${metrics.C} R:${metrics.R} V:${metrics.V} T:${metrics.T}`;
+
+      // Receipt feed
+      const feed = document.getElementById("receiptFeed");
+      document.getElementById("receiptCount").textContent = `${vendor.receipts.length} events`;
+      feed.innerHTML = vendor.receipts.length
+        ? vendor.receipts.map(r => `
+            <div class="flex items-center justify-between rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 text-xs">
+              <div>
+                <span class="font-mono font-bold text-white">${r.code}</span>
+                <span class="text-slate-400 ml-2">${r.source} • ${r.ts}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-emerald-300">${formatKES(r.amount)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded ${r.matched ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}">
+                  ${r.matched ? "Matched" : "Unmatched"}
+                </span>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="text-xs text-slate-500 py-2">No receipts logged yet.</p>`;
+
+      // Ledger table
+      const tbody = document.getElementById("ledgerTableBody");
+      document.getElementById("ledgerCount").textContent = `${vendor.entries.length} entries`;
+      tbody.innerHTML = vendor.entries.map(e => {
+        const dr = e.type === "sale" ? formatKES(e.total) : "—";
+        const cr = e.type === "expense" ? formatKES(e.total) : "—";
+        return `
+          <tr class="hover:bg-slate-900/50">
+            <td class="px-3 py-2.5">
+              <div class="font-semibold text-white">${e.item}</div>
+              <div class="text-[10px] text-slate-500">${e.type.toUpperCase()} • ${e.qty} ${e.code ? "• " + e.code : ""}</div>
+            </td>
+            <td class="px-3 py-2.5 text-slate-300">${e.counterparty}</td>
+            <td class="px-3 py-2.5 text-right font-mono text-emerald-300">${dr}</td>
+            <td class="px-3 py-2.5 text-right font-mono text-slate-300">${cr}</td>
+            <td class="px-3 py-2.5 text-right font-mono text-amber-300">${formatKES(e.creditDue)}</td>
+            <td class="px-3 py-2.5">${statusBadge(e.status)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // Latest parsed JSON
+      const preview = state.latestParsed || vendor.entries[0] || {};
+      document.getElementById("parsedJsonView").textContent = JSON.stringify(preview, null, 2);
+      document.getElementById("parseConfidence").textContent =
+        `Confidence: ${Math.round((preview.confidence || 0.92) * 100)}%`;
+
+      renderCharts(metrics);
+      renderPortfolio();
+    }
+
+    function renderPortfolio() {
+      const tbody = document.getElementById("portfolioTableBody");
+      const rows = state.vendors
+        .map(v => ({ vendor: v, metrics: computeCreditMetrics(v) }))
+        .filter(({ metrics }) => state.riskFilter === "ALL" || metrics.riskCategory === state.riskFilter);
+
+      tbody.innerHTML = rows.map(({ vendor, metrics }) => {
+        const flagClass = metrics.riskCategory === "PRIME"
+          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+          : metrics.riskCategory === "WATCH"
+          ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+          : "bg-rose-500/15 text-rose-300 border-rose-500/30";
+        return `
+          <tr class="hover:bg-slate-900/60">
+            <td class="px-4 py-3 font-semibold text-white">${vendor.name}</td>
+            <td class="px-4 py-3 text-slate-400">${vendor.market}</td>
+            <td class="px-4 py-3 text-right font-mono font-bold text-white">${metrics.score}</td>
+            <td class="px-4 py-3 text-right font-mono text-emerald-300">${formatKES(metrics.loanLimit)}</td>
+            <td class="px-4 py-3 text-right font-mono text-slate-300">${metrics.matchRate}%</td>
+            <td class="px-4 py-3 text-right font-mono text-amber-300">${formatKES(metrics.totalCreditDue)}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${flagClass}">${metrics.riskCategory}</span></td>
+            <td class="px-4 py-3 text-right">
+              <button data-inspect="${vendor.id}" class="inspect-btn text-emerald-400 hover:underline font-semibold">Inspect</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".inspect-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeVendorId = btn.dataset.inspect;
+          switchTab("trader");
+          renderAll();
+        });
+      });
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.getElementById("tab-trader").classList.toggle("hidden", tabName !== "trader");
+      document.getElementById("tab-lender").classList.toggle("hidden", tabName !== "lender");
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${
+          active ? "bg-emerald-500 text-slate-950" : "text-slate-300 hover:text-white"
+        }`;
+      });
+    }
+
+    // =========================================================================
+    // 7. EVENT HANDLERS
+    // =========================================================================
+    function reconcileReceipt(code, amount, source) {
+      const vendor = getActiveVendor();
+      const upperCode = (code || "").trim().toUpperCase();
+      if (!upperCode) return showToast("Enter a valid M-Pesa receipt code.", "amber");
+
+      const entry = vendor.entries.find(e =>
+        (e.code && e.code.toUpperCase() === upperCode) ||
+        (e.status !== "Reconciled" && e.mpesaPaid > 0 && Math.abs(e.mpesaPaid - amount) <= 200)
+      );
+
+      if (entry) {
+        entry.code = upperCode;
+        entry.status = "Reconciled";
+        vendor.receipts.unshift({ code: upperCode, amount, source, matched: true, ts: "Just now" });
+        showToast(`Reconciled ${upperCode} (${formatKES(amount)}) with ${entry.item}.`);
+      } else {
+        vendor.receipts.unshift({ code: upperCode, amount, source, matched: false, ts: "Just now" });
+        showToast(`Logged unmatched receipt ${upperCode} (${formatKES(amount)}).`, "amber");
+      }
+      renderAll();
+    }
+
+    function initEvents() {
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn =>
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab))
+      );
+
+      // Vendor change
+      document.getElementById("vendorSelect").addEventListener("change", e => {
+        state.activeVendorId = e.target.value;
+        renderAll();
+      });
+
+      // Presets
+      const presetList = document.getElementById("presetList");
+      PRESETS.forEach((p, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = p.label;
+        b.className = "text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition";
+        b.addEventListener("click", () => {
+          document.getElementById("transcriptInput").value = p.text;
+          document.getElementById("mpesaCodeInput").value = p.code;
+          document.getElementById("entryTypeSelect").value = p.type;
+          if (idx === 0) showToast("Loaded Sheng preset with M-Pesa code QKL892XYZ.");
+        });
+        presetList.appendChild(b);
+      });
+
+      // Browser MediaRecorder API
+      const recordBtn = document.getElementById("recordBtn");
+      recordBtn.addEventListener("click", async () => {
+        if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
+          state.mediaRecorder.stop();
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return showToast("Microphone API unsupported here; use presets or typing.", "amber");
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          state.audioChunks = [];
+          const recorder = new MediaRecorder(stream);
+          state.mediaRecorder = recorder;
+
+          recorder.ondataavailable = e => { if (e.data.size > 0) state.audioChunks.push(e.data); };
+          recorder.onstop = () => {
+            const blob = new Blob(state.audioChunks, { type: "audio/webm" });
+            const url = URL.createObjectURL(blob);
+            const player = document.getElementById("audioPlayer");
+            player.src = url;
+            document.getElementById("audioPreviewBox").classList.remove("hidden");
+            stream.getTracks().forEach(t => t.stop());
+
+            recordBtn.classList.remove("recording-pulse");
+            document.getElementById("recordLabel").textContent = "Record Voice";
+            if (!document.getElementById("transcriptInput").value.trim()) {
+              document.getElementById("transcriptInput").value = PRESETS[0].text;
+            }
+            showToast("Voice clip captured. Review transcript and click Extract & Post Ledger.");
+          };
+
+          recorder.start();
+          recordBtn.classList.add("recording-pulse");
+          document.getElementById("recordLabel").textContent = "Stop Recording";
+          showToast("Recording voice note... speak or click Stop Recording.");
+        } catch {
+          showToast("Mic permission denied; use presets or type transcript.", "amber");
+        }
+      });
+
+      document.getElementById("clearAudioBtn").addEventListener("click", () => {
+        document.getElementById("audioPlayer").src = "";
+        document.getElementById("audioPreviewBox").classList.add("hidden");
+      });
+
+      // Extract & Post Ledger
+      document.getElementById("extractBtn").addEventListener("click", async () => {
+        const transcript = document.getElementById("transcriptInput").value.trim();
+        if (!transcript) return showToast("Enter or select a voice transcript first.", "amber");
+
+        const overrideType = document.getElementById("entryTypeSelect").value;
+        const apiKey = document.getElementById("geminiKeyInput").value.trim();
+        const code = document.getElementById("mpesaCodeInput").value.trim().toUpperCase();
+
+        const parsed = await extractLedgerFromTranscript(transcript, overrideType, apiKey);
+        state.latestParsed = parsed;
+        document.getElementById("parserModeBadge").textContent =
+          parsed.source === "gemini-api" ? "Engine: Gemini API Extraction" : "Engine: Deterministic Code-Switched Fallback";
+
+        const vendor = getActiveVendor();
+        const matchedReceipt = code && vendor.receipts.find(r => r.code.toUpperCase() === code);
+        let status = "Credit Due";
+        if (matchedReceipt || (code && parsed.mpesaPaid > 0)) {
+          status = "Reconciled";
+          if (matchedReceipt) matchedReceipt.matched = true;
+        } else if (parsed.mpesaPaid > 0) {
+          status = "Pending SMS Fallback";
+        }
+
+        vendor.entries.unshift({
+          id: "e-" + Date.now(),
+          item: parsed.item,
+          qty: parsed.qty,
+          type: parsed.type,
+          total: parsed.total,
+          mpesaPaid: parsed.mpesaPaid,
+          creditDue: parsed.creditDue,
+          counterparty: parsed.counterparty,
+          code,
+          status,
+          ts: new Date().toISOString().slice(0, 16).replace("T", " ")
+        });
+
+        showToast(`Posted ${parsed.item} (${formatKES(parsed.total)}) to ledger.`);
+        renderAll();
+      });
+
+      // Webhook Simulator
+      document.getElementById("simWebhookBtn").addEventListener("click", () => {
+        const code = document.getElementById("simCode").value.trim().toUpperCase();
+        const amount = Number(document.getElementById("simAmount").value) || 0;
+        reconcileReceipt(code, amount, "Daraja Webhook");
+      });
+
+      // SMS Regex Fallback
+      document.getElementById("loadSampleSmsBtn").addEventListener("click", () => {
+        document.getElementById("smsFallbackInput").value = SAMPLE_SMS;
+      });
+
+      document.getElementById("parseSmsBtn").addEventListener("click", () => {
+        const sms = document.getElementById("smsFallbackInput").value.trim();
+        const codeMatch = sms.match(/\b([A-Z0-9]{8,12})\b/);
+        const amtMatch = sms.match(/Ksh\s?([\d,]+(?:\.\d{1,2})?)/i);
+        if (!codeMatch || !amtMatch) {
+          document.getElementById("smsRegexResult").textContent = "No M-Pesa code/amount matched.";
+          return showToast("Could not parse SMS pattern.", "rose");
+        }
+        const code = codeMatch[1].toUpperCase();
+        const amount = Number(amtMatch[1].replace(/,/g, ""));
+        document.getElementById("smsRegexResult").textContent = `Parsed: ${code} • KES ${amount.toLocaleString()}`;
+        reconcileReceipt(code, amount, "SMS Regex Fallback");
+      });
+
+      // Portfolio Filter & Exports
+      document.getElementById("riskFilter").addEventListener("change", e => {
+        state.riskFilter = e.target.value;
+        renderPortfolio();
+      });
+
+      function buildReportRows() {
+        return state.vendors.map(v => {
+          const m = computeCreditMetrics(v);
+          return {
+            vendorId: v.id,
+            name: v.name,
+            market: v.market,
+            segment: v.segment,
+            score: m.score,
+            tier: m.tierLabel,
+            loanLimitKES: m.loanLimit,
+            totalSalesKES: m.totalSales,
+            creditDueKES: m.totalCreditDue,
+            matchRatePct: m.matchRate,
+            riskFlag: m.riskCategory
+          };
+        });
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const payload = { generatedAt: new Date().toISOString(), portfolio: buildReportRows() };
+        downloadFile("sautifi_mfi_portfolio.json", JSON.stringify(payload, null, 2), "application/json");
+        showToast("Exported JSON underwriting report.");
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const rows = buildReportRows();
+        const headers = Object.keys(rows[0] || {});
+        const csv = [
+          headers.join(","),
+          ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(","))
+        ].join("\n");
+        downloadFile("sautifi_mfi_portfolio.csv", csv, "text/csv");
+        showToast("Exported CSV underwriting report.");
+      });
+    }
+
+    // Boot
+    document.getElementById("transcriptInput").value = PRESETS[0].text;
+    document.getElementById("mpesaCodeInput").value = PRESETS[0].code;
+    document.getElementById("smsFallbackInput").value = SAMPLE_SMS;
+    initEvents();
+    renderAll();
+  </script>
+</body>
+</html>
+```
